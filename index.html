@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0a0e27" />
+<title>WTF-67 · 可控损坏编码器</title>
+
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+
+<style>
+  :root {
+    --bg: #0a0e27;
+    --green: #7CFF9B;
+    --purple: #cba6f7;
+    --red: #f38ba8;
+    --panel: #0d1330;
+    --line: rgba(124, 255, 155, .30);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background-color: var(--bg);
+    background-image: repeating-linear-gradient(0deg, rgba(124,255,155,.022) 0px, rgba(124,255,155,.022) 1px, transparent 1px, transparent 3px);
+    color: var(--green);
+    font-family: "JetBrains Mono", "Courier New", Courier, ui-monospace, monospace;
+    font-size: 15px;
+    line-height: 1.65;
+    min-height: 100vh;
+    padding: 18px 14px 56px;
+  }
+  .wrap { max-width: 780px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 22px; }
+  h1 { margin: 0 0 8px; font-size: 34px; letter-spacing: 4px; color: var(--green); text-shadow: 0 0 16px rgba(124,255,155,.55); }
+  .sub { margin: 0; font-size: 12.5px; letter-spacing: .4px; color: var(--purple); word-break: break-word; }
+  .tabs { display: flex; gap: 10px; margin-bottom: 16px; }
+  .tab { flex: 1; min-height: 46px; padding: 10px 8px; background: transparent; border: 1px solid var(--line); border-radius: 8px; color: var(--green); font-family: inherit; font-size: 14px; letter-spacing: 1px; cursor: pointer; transition: all .18s ease; }
+  .tab:hover { box-shadow: 0 0 12px rgba(124,255,155,.35); border-color: rgba(124,255,155,.6); }
+  .tab.active { background: rgba(124,255,155,.12); border-color: var(--green); box-shadow: 0 0 16px rgba(124,255,155,.30), inset 0 0 14px rgba(124,255,155,.08); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  textarea { width: 100%; min-height: 190px; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: var(--green); font-family: inherit; font-size: 16px; line-height: 1.7; resize: vertical; outline: none; transition: border-color .18s ease, box-shadow .18s ease; }
+  textarea:focus { border-color: var(--green); box-shadow: 0 0 14px rgba(124,255,155,.25); }
+  textarea::placeholder { color: rgba(124,255,155,.35); }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .btn { flex: 1 1 110px; min-height: 48px; padding: 12px 16px; background: transparent; border: 1px solid var(--green); border-radius: 8px; color: var(--green); font-family: inherit; font-size: 14px; letter-spacing: 1px; cursor: pointer; transition: all .18s ease; }
+  .btn:hover:not(:disabled) { background: rgba(124,255,155,.12); box-shadow: 0 0 16px rgba(124,255,155,.50); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: .35; cursor: not-allowed; box-shadow: none; }
+  .btn.primary { background: rgba(124,255,155,.14); }
+  .btn.ghost { border-color: rgba(203,166,247,.55); color: var(--purple); }
+  .btn.ghost:hover:not(:disabled) { background: rgba(203,166,247,.10); box-shadow: 0 0 16px rgba(203,166,247,.45); }
+  .status { margin-top: 14px; min-height: 22px; font-size: 13px; color: var(--green); word-break: break-all; }
+  .status.error { color: var(--red); }
+  .status.ok { color: var(--green); }
+  .filebox { display: block; padding: 24px 14px; text-align: center; border: 1px dashed rgba(124,255,155,.45); border-radius: 8px; background: rgba(124,255,155,.04); color: var(--green); font-size: 14px; cursor: pointer; transition: all .18s ease; }
+  .filebox:hover { border-color: var(--green); box-shadow: 0 0 16px rgba(124,255,155,.30); }
+  .filebox input[type="file"] { display: none; }
+  .fileinfo { margin-top: 12px; font-size: 13px; color: var(--purple); word-break: break-all; min-height: 20px; }
+  .dlarea { margin-top: 16px; }
+  .dl-tip { font-size: 12.5px; color: rgba(203,166,247,.85); margin-bottom: 8px; line-height: 1.5; }
+  .dl-link { display: inline-block; padding: 13px 20px; background: var(--green); border-radius: 8px; color: #0a0e27; font-size: 14px; font-weight: bold; text-decoration: none; word-break: break-all; box-shadow: 0 0 18px rgba(124,255,155,.45); transition: box-shadow .18s ease; }
+  .dl-link:hover { box-shadow: 0 0 26px rgba(124,255,155,.75); }
+  .dl-name { margin-top: 8px; font-size: 12.5px; color: var(--purple); word-break: break-all; }
+  .hint { margin-top: 18px; padding: 10px 12px; border-left: 2px solid var(--purple); background: rgba(203,166,247,.06); border-radius: 0 6px 6px 0; font-size: 12.5px; color: var(--purple); line-height: 1.6; }
+
+  /* 新增：内置浏览器警告条 */
+  .dl-warn {
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    border-left: 3px solid var(--red);
+    background: rgba(243, 139, 168, .12);
+    color: var(--red);
+    font-size: 12.5px;
+    line-height: 1.6;
+    border-radius: 0 6px 6px 0;
+    word-break: break-word;
+  }
+
+  /* 新增：Web Share 保存/分享按钮 */
+  .dl-share {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    margin-bottom: 10px;
+    padding: 13px 16px;
+    background: var(--purple);
+    border: none;
+    border-radius: 8px;
+    color: #0a0e27;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: bold;
+    letter-spacing: .5px;
+    cursor: pointer;
+    box-shadow: 0 0 18px rgba(203, 166, 247, .45);
+    transition: box-shadow .18s ease, transform .18s ease;
+    word-break: break-word;
+  }
+  .dl-share:hover { box-shadow: 0 0 26px rgba(203, 166, 247, .75); }
+  .dl-share:active { transform: translateY(1px); }
+
+  @media (max-width: 520px) {
+    h1 { font-size: 27px; letter-spacing: 3px; }
+    body { font-size: 14px; padding: 14px 10px 48px; }
+    .btn { flex: 1 1 45%; min-height: 50px; }
+    .tab { min-height: 48px; }
+    textarea { min-height: 160px; }
+  }
+</style>
+</head>
+
+<body>
+<div class="wrap">
+  <header>
+    <h1>WTF-67</h1>
+    <p class="sub">67 is just 67. No reason. No meaning. Works anyway.</p>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="text">文本模式</button>
+    <button class="tab" data-tab="file">文件模式</button>
+  </nav>
+
+  <section id="panel-text" class="panel active">
+    <textarea id="ta" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="在这里输入文本… 然后点 Encode 变乱码，点 Decode 还原。"></textarea>
+    <div class="row">
+      <button id="btnEncode" class="btn primary">Encode</button>
+      <button id="btnDecode" class="btn">Decode</button>
+      <button id="btnCopy" class="btn ghost">复制</button>
+      <button id="btnClear" class="btn ghost">清空</button>
+    </div>
+    <div id="textStatus" class="status"></div>
+    <div class="hint">每个原字符按 UTF-16 码位拆成高低两个字节，映射到 U+2500 ~ U+25FF 的 256 个乱码字符。1 个原字符 → 2 个乱码字符，100% 可逆。</div>
+  </section>
+
+  <section id="panel-file" class="panel">
+    <label class="filebox" for="fileInput">
+      <span>点击选择文件（纯文本 / DOCX / PDF）</span>
+      <input type="file" id="fileInput" />
+    </label>
+    <div id="fileInfo" class="fileinfo"></div>
+    <div class="row">
+      <button id="btnFileEncode" class="btn primary" disabled>编码</button>
+      <button id="btnFileDecode" class="btn" disabled>解码</button>
+    </div>
+    <div id="fileStatus" class="status"></div>
+    <div id="dlArea" class="dlarea"></div>
+    <div class="hint">
+      ⚠ 编码后的 DOCX 请勿用 Word 打开后另存，否则乱码数据会被 Word 改写，无法还原。<br>
+      纯文本文件按字节取反（255 - byte）处理，全程不碰文本解码。<br>
+      PDF 走未引用独立流隐写：原件字节以乱码字符写进一个无引用流对象，阅读器打开时完全忽略它，
+      因此任何 PDF 阅读器都能正常打开；只有本工具能扫出来还原。<br>
+      文件名规则：编码时在原文件名主体加 <code>_wtf67</code> 后缀（扩展名不变），解码时自动去掉该后缀还原原名。<br>
+      若浏览器下载时文件名被改写成一串随机字符，请优先使用「保存 / 分享文件」按钮，或手动下载链接并在保存对话框中填写目标文件名。
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================================================================
+     1. 核心算法：文本 ←→ 乱码
+     ================================================================ */
+
+  var TABLE_BASE = 0x2500;
+  var TABLE_SIZE = 256;
+  var GLYPHS = [];
+  var GIDX = {};
+  (function () {
+    for (var i = 0; i < TABLE_SIZE; i++) {
+      var ch = String.fromCharCode(TABLE_BASE + i);
+      GLYPHS.push(ch);
+      GIDX[ch] = i;
+    }
+  })();
+
+  function encodeText(str) {
+    var out = '';
+    for (var i = 0; i < str.length; i++) {
+      var code = str.charCodeAt(i);
+      out += String.fromCharCode(TABLE_BASE + (code >> 8));
+      out += String.fromCharCode(TABLE_BASE + (code & 0xFF));
+    }
+    return out;
+  }
+
+  function decodeText(str) {
+    var out = '';
+    var high = -1;
+    for (var i = 0; i < str.length; i++) {
+      var idx = str.charCodeAt(i) - TABLE_BASE;
+      if (idx < 0 || idx >= TABLE_SIZE) continue;
+      if (high < 0) high = idx;
+      else { out += String.fromCharCode((high << 8) | idx); high = -1; }
+    }
+    return out;
+  }
+
+  /* ================================================================
+     2. Tab 切换
+     ================================================================ */
+
+  var tabs = document.querySelectorAll('.tab');
+  var panels = { text: document.getElementById('panel-text'), file: document.getElementById('panel-file') };
+  Array.prototype.forEach.call(tabs, function (tab) {
+    tab.addEventListener('click', function () {
+      var key = tab.getAttribute('data-tab');
+      Array.prototype.forEach.call(tabs, function (t) { t.classList.toggle('active', t === tab); });
+      Object.keys(panels).forEach(function (k) { panels[k].classList.toggle('active', k === key); });
+    });
+  });
+
+  /* ================================================================
+     3. 文本模式
+     ================================================================ */
+
+  var ta = document.getElementById('ta');
+  var textStatus = document.getElementById('textStatus');
+  function setTextStatus(msg, kind) { textStatus.textContent = msg || ''; textStatus.className = 'status' + (kind ? ' ' + kind : ''); }
+
+  document.getElementById('btnEncode').addEventListener('click', function () {
+    var src = ta.value;
+    if (!src) { setTextStatus('请先输入文本', 'error'); return; }
+    ta.value = encodeText(src);
+    setTextStatus('编码完成：' + src.length + ' 字符 → ' + ta.value.length + ' 字符', 'ok');
+  });
+  document.getElementById('btnDecode').addEventListener('click', function () {
+    var src = ta.value;
+    if (!src) { setTextStatus('请先输入乱码文本', 'error'); return; }
+    ta.value = decodeText(src);
+    setTextStatus('解码完成：' + src.length + ' 字符 → ' + ta.value.length + ' 字符', 'ok');
+  });
+  document.getElementById('btnCopy').addEventListener('click', function () {
+    if (!ta.value) { setTextStatus('没有可复制的内容', 'error'); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(function () { setTextStatus('已复制到剪贴板', 'ok'); }).catch(function () { legacyCopy(); });
+    } else legacyCopy();
+  });
+  function legacyCopy() {
+    ta.select();
+    try { document.execCommand('copy'); setTextStatus('已复制（兼容模式）', 'ok'); }
+    catch (e) { setTextStatus('复制失败，请手动长按选择文本', 'error'); }
+  }
+  document.getElementById('btnClear').addEventListener('click', function () { ta.value = ''; setTextStatus(''); ta.focus(); });
+
+  /* ================================================================
+     4. 文件模式（公共）
+     ================================================================ */
+
+  var fileInput = document.getElementById('fileInput');
+  var fileInfo = document.getElementById('fileInfo');
+  var fileStatus = document.getElementById('fileStatus');
+  var dlArea = document.getElementById('dlArea');
+  var btnFileEncode = document.getElementById('btnFileEncode');
+  var btnFileDecode = document.getElementById('btnFileDecode');
+
+  var TEXT_EXTS = { txt:1, md:1, markdown:1, log:1, json:1, csv:1, js:1, ts:1, py:1, html:1, css:1, xml:1, yml:1, yaml:1, ini:1, conf:1, sh:1, bat:1, c:1, cpp:1, java:1, go:1, rs:1, php:1, rb:1, sql:1 };
+  var DOCX_XML_RE = [/^word\/document\.xml$/, /^word\/header\d*\.xml$/, /^word\/footer\d*\.xml$/, /^word\/footnotes\.xml$/, /^word\/endnotes\.xml$/];
+  var WT_RE_SRC = '(<w:t(?:\\s[^>]*)?>)([\\s\\S]*?)(<\\/w:t>)';
+
+  var currentFile = null, currentKind = null, lastObjectURL = null, suppressChange = false;
+
+  function setFileStatus(msg, kind) { fileStatus.textContent = msg || ''; fileStatus.className = 'status' + (kind ? ' ' + kind : ''); }
+  function fmtSize(n) { if (n < 1024) return n + ' B'; if (n < 1024*1024) return (n/1024).toFixed(1) + ' KB'; return (n/1024/1024).toFixed(2) + ' MB'; }
+  function getExt(name) { var i = name.lastIndexOf('.'); if (i < 0 || i === name.length-1) return ''; return name.slice(i+1).toLowerCase(); }
+  function setBusy(busy) { var has = !!currentFile; btnFileEncode.disabled = busy || !has; btnFileDecode.disabled = busy || !has; }
+  function clearFileSelection() { currentFile = null; currentKind = null; fileInfo.textContent = ''; setBusy(false); }
+
+  /* ---------- 文件名后缀规则 ---------- */
+
+  // 编码：在文件名主体后加 _wtf67，扩展名不变
+  function makeEncodedName(originalName) {
+    var dot = originalName.lastIndexOf('.');
+    if (dot <= 0) return originalName + '_wtf67';
+    return originalName.slice(0, dot) + '_wtf67' + originalName.slice(dot);
+  }
+
+  // 解码：文件名主体以 _wtf67 结尾则去掉；否则原样返回
+  function makeDecodedName(currentName) {
+    var dot = currentName.lastIndexOf('.');
+    var base, ext;
+    if (dot <= 0) { base = currentName; ext = ''; }
+    else { base = currentName.slice(0, dot); ext = currentName.slice(dot); }
+    if (base.length > 6 && base.slice(-6) === '_wtf67') {
+      return base.slice(0, -6) + ext;
+    }
+    return currentName;
+  }
+
+  /* ---------- 文件选择 ---------- */
+
+  fileInput.addEventListener('change', function () {
+    if (suppressChange) { suppressChange = false; return; }
+    dlArea.innerHTML = '';
+    var f = fileInput.files && fileInput.files[0];
+    if (!f) { clearFileSelection(); setFileStatus(''); return; }
+    var ext = getExt(f.name);
+    if (ext === 'docx') {
+      currentFile = f; currentKind = 'docx';
+      fileInfo.textContent = '已选择：' + f.name + ' · ' + fmtSize(f.size) + ' · DOCX（只改写 <w:t> 文字）';
+      setFileStatus(''); setBusy(false);
+    } else if (ext === 'pdf') {
+      currentFile = f; currentKind = 'pdf';
+      fileInfo.textContent = '已选择：' + f.name + '（PDF · 未引用流隐写）';
+      setFileStatus(''); setBusy(false);
+    } else if (TEXT_EXTS[ext]) {
+      currentFile = f; currentKind = 'text';
+      fileInfo.textContent = '已选择：' + f.name + ' · ' + fmtSize(f.size) + ' · 纯文本（逐字节取反）';
+      setFileStatus(''); setBusy(false);
+    } else {
+      clearFileSelection();
+      suppressChange = true;
+      fileInput.value = '';
+      setFileStatus('暂不支持 ' + (ext ? '.' + ext : '无扩展名') + ' 格式（当前支持：纯文本 / DOCX / PDF）', 'error');
+    }
+  });
+
+  btnFileEncode.addEventListener('click', function () { runFileJob('encode'); });
+  btnFileDecode.addEventListener('click', function () { runFileJob('decode'); });
+
+  function nextFrame() { return new Promise(function (resolve) { requestAnimationFrame(function () { resolve(); }); }); }
+
+  async function runFileJob(mode) {
+    if (!currentFile) { setFileStatus('请先选择文件', 'error'); return; }
+    var file = currentFile, kind = currentKind;
+
+    setBusy(true);
+    var workingMsg = kind === 'pdf'
+      ? ((mode === 'encode' ? 'PDF 编码中…' : 'PDF 解码中…') + '（较慢，属正常）')
+      : (mode === 'encode' ? '编码中…' : '解码中…');
+    setFileStatus(workingMsg, 'error');
+    await nextFrame();
+
+    try {
+      var blob;
+      if (kind === 'docx') blob = await processDocx(file, mode);
+      else if (kind === 'pdf') blob = await processPdf(file, mode);
+      else blob = await processTextFile(file);
+
+      var outName = (mode === 'encode') ? makeEncodedName(file.name) : makeDecodedName(file.name);
+
+      showDownload(blob, outName);
+
+      var extra = '';
+      if (kind === 'pdf' && mode === 'encode') {
+        extra = ' · PDF 体积约为原文件 3 倍（自定编码，未压缩），属正常';
+      }
+
+      setFileStatus(
+        '✓ ' + (mode === 'encode' ? '编码' : '解码') + '完成：' +
+        file.name + ' → ' + outName + ' (' + fmtSize(blob.size) + ')' + extra,
+        'ok'
+      );
+    } catch (err) {
+      setFileStatus('✗ ' + ((err && err.message) ? err.message : String(err)), 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /* ================================================================
+     5. A 类：纯文本
+     ================================================================ */
+
+  async function processTextFile(file) {
+    var buffer = await file.arrayBuffer();
+    var src = new Uint8Array(buffer);
+    var out = new Uint8Array(src.length);
+    for (var i = 0; i < src.length; i++) out[i] = 255 - src[i];
+    return new Blob([out], { type: 'application/octet-stream' });
+  }
+
+  /* ================================================================
+     6. B 类：DOCX
+     ================================================================ */
+
+  async function processDocx(file, mode) {
+    if (typeof JSZip === 'undefined') throw new Error('JSZip 未加载，请检查网络后刷新页面');
+    var buffer = await file.arrayBuffer();
+    var zip = await JSZip.loadAsync(buffer);
+    if (mode === 'decode' && !zip.files['wtf67.marker']) throw new Error('这不是 WTF-67 编码过的 DOCX');
+    var names = Object.keys(zip.files);
+    var targets = names.filter(function (name) {
+      var lower = name.toLowerCase();
+      for (var i = 0; i < DOCX_XML_RE.length; i++) if (DOCX_XML_RE[i].test(lower)) return true;
+      return false;
+    });
+    for (var t = 0; t < targets.length; t++) {
+      var name = targets[t], entry = zip.files[name];
+      if (!entry || entry.dir) continue;
+      var xml = await entry.async('string');
+      var re = new RegExp(WT_RE_SRC, 'g');
+      var newXml = xml.replace(re, function (match, open, body, close) {
+        return open + (mode === 'encode' ? encodeText(body) : decodeText(body)) + close;
+      });
+      zip.file(name, newXml);
+    }
+    if (mode === 'encode') zip.file('wtf67.marker', 'WTF-67 encoded. Do not re-save with Word.');
+    else zip.remove('wtf67.marker');
+    return await zip.generateAsync({
+      type: 'blob',
+      mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      compression: 'DEFLATE'
+    });
+  }
+
+  /* ================================================================
+     7. C 类：PDF —— 未引用独立流
+     ================================================================ */
+
+  function fnv1a(bytes) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < bytes.length; i++) { h ^= bytes[i]; h = Math.imul(h, 0x01000193); }
+    return h >>> 0;
+  }
+
+  function bytesToPayload(bytes) {
+    var parts = [], chunk = [];
+    for (var i = 0; i < bytes.length; i++) {
+      chunk.push(GLYPHS[bytes[i]]);
+      if (chunk.length >= 8192) { parts.push(chunk.join('')); chunk.length = 0; }
+    }
+    if (chunk.length) parts.push(chunk.join(''));
+    return parts.join('');
+  }
+
+  function payloadToBytes(payload, expectedSize) {
+    var out = new Uint8Array(payload.length), n = 0;
+    for (var i = 0; i < payload.length; i++) {
+      var ch = payload.charAt(i), idx = GIDX[ch];
+      if (idx === undefined) {
+        var code = payload.charCodeAt(i) - TABLE_BASE;
+        if (code >= 0 && code < TABLE_SIZE) idx = code; else continue;
+      }
+      out[n++] = idx;
+    }
+    var len = (expectedSize > 0 && expectedSize < n) ? expectedSize : n;
+    return out.subarray(0, len);
+  }
+
+  function pdfStringValue(obj) {
+    if (!obj) return null;
+    var s = null;
+    try {
+      if (typeof obj.decodeText === 'function') s = obj.decodeText();
+      else if (typeof obj.asString === 'function') s = obj.asString();
+      else if (typeof obj.toString === 'function') {
+        s = obj.toString();
+        if (s.length >= 2 && s.charAt(0) === '(' && s.charAt(s.length-1) === ')') s = s.slice(1, -1);
+        else if (s.length >= 2 && s.charAt(0) === '<' && s.charAt(s.length-1) === '>') s = s.slice(1, -1);
+      }
+    } catch (e) { return null; }
+    if (typeof s !== 'string') return null;
+    if (s.length > 0 && s.charCodeAt(0) === 0xFEFF) s = s.slice(1);
+    return s;
+  }
+
+  function pdfNameValue(obj) {
+    if (!obj) return null;
+    try {
+      if (typeof obj.asString === 'function') return obj.asString();
+      if (typeof obj.decodeText === 'function') return obj.decodeText();
+      var s = String(obj);
+      if (s.charAt(0) === '/') s = s.slice(1);
+      return s;
+    } catch (e) { return null; }
+  }
+
+  function getInfoDictSafe(pdfDoc, createIfMissing) {
+    if (typeof pdfDoc.getInfoDict === 'function') {
+      try { var d = pdfDoc.getInfoDict(); if (d) return d; } catch (e) {}
+    }
+    var ctx = pdfDoc.context, trailer = pdfDoc.trailer;
+    if (trailer && typeof trailer.get === 'function' && ctx) {
+      var ref = trailer.get(PDFLib.PDFName.of('Info'));
+      if (ref) { try { var resolved = ctx.lookup(ref); if (resolved) return resolved; } catch (e) {} }
+    }
+    if (createIfMissing && ctx) {
+      try {
+        var infoObj = ctx.obj({});
+        var infoRef = ctx.register(infoObj);
+        if (trailer && typeof trailer.set === 'function') trailer.set(PDFLib.PDFName.of('Info'), infoRef);
+        return infoObj;
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  function infoGetField(pdfDoc, infoDict, fieldName) {
+    if (!infoDict) return undefined;
+    var key = PDFLib.PDFName.of(fieldName), raw;
+    try { raw = infoDict.get(key); } catch (e) { return undefined; }
+    if (!raw) return undefined;
+    try { var resolved = pdfDoc.context.lookup(raw); return resolved || raw; } catch (e) { return raw; }
+  }
+
+  async function drawVisualMask(pdfDoc, byteCount) {
+    var font = await pdfDoc.embedFont(PDFLib.StandardFonts.Courier);
+    var pages = pdfDoc.getPages();
+    var bottomText = 'WTF-67 ENCODED · ' + byteCount + ' BYTES · DO NOT RE-SAVE';
+
+    for (var p = 0; p < pages.length; p++) {
+      var page = pages[p], pw = page.getWidth(), ph = page.getHeight();
+      page.drawRectangle({ x: 0, y: 0, width: pw, height: ph, color: PDFLib.rgb(0.04, 0.055, 0.153), opacity: 0.93 });
+
+      var fontSize = 7 + Math.random() * 3;
+      var charWidth = fontSize * 0.6;
+      var startY = ph - fontSize - Math.random() * 10;
+      var y = startY;
+
+      while (y > 0) {
+        var charsPerLine = Math.floor(60 + Math.random() * 61);
+        var x = Math.random() * charWidth;
+        var remaining = charsPerLine;
+
+        while (remaining > 0 && x < pw) {
+          var segLen = 8 + Math.floor(Math.random() * 8);
+          if (segLen > remaining) segLen = remaining;
+          var maxFit = Math.floor((pw - x) / charWidth);
+          if (maxFit <= 0) break;
+          if (segLen > maxFit) segLen = maxFit;
+
+          var seg = '';
+          for (var i = 0; i < segLen; i++) seg += String.fromCharCode(33 + Math.floor(Math.random() * 94));
+
+          var color;
+          if (Math.random() < 0.3) color = PDFLib.rgb(0.2, 0.25, 0.4);
+          else color = PDFLib.rgb(0.3 + 0.3 * Math.random(), 0.7 + 0.3 * Math.random(), 0.4 + 0.25 * Math.random());
+
+          page.drawText(seg, { x: x, y: y, size: fontSize, font: font, color: color });
+          x += segLen * charWidth;
+          remaining -= segLen;
+        }
+        y -= (9 + Math.random() * 4);
+      }
+
+      page.drawText(bottomText, { x: 8, y: 8, size: 7, font: font, color: PDFLib.rgb(0.55, 0.42, 0.96) });
+    }
+  }
+
+  function embedPayloadAsOrphan(pdfDoc, payloadBytes) {
+    var ctx = pdfDoc.context;
+    var PDFName = PDFLib.PDFName;
+    var PDFRawStream = PDFLib.PDFRawStream;
+
+    var streamDict = ctx.obj({
+      Type: PDFName.of('WTF67Data'),
+      Subtype: PDFName.of('application/octet-stream')
+    });
+
+    var stream = PDFRawStream.of(streamDict, payloadBytes);
+    ctx.register(stream);
+  }
+
+  function findOrphanPayload(pdfDoc) {
+    var ctx = pdfDoc.context;
+    var PDFName = PDFLib.PDFName;
+
+    var pairs;
+    try { pairs = ctx.enumerateIndirectObjects(); } catch (e) { return null; }
+
+    var typeKey = PDFName.of('Type');
+
+    for (var i = 0; i < pairs.length; i++) {
+      var obj = pairs[i][1];
+      if (!obj || !obj.dict || typeof obj.getContents !== 'function') continue;
+
+      var typeObj;
+      try { typeObj = obj.dict.get(typeKey); } catch (e) { continue; }
+      if (!typeObj) continue;
+
+      try { typeObj = ctx.lookup(typeObj); } catch (e) {}
+
+      var typeStr = pdfNameValue(typeObj);
+      if (typeStr !== 'WTF67Data') continue;
+
+      try { return obj.getContents(); } catch (e) { return null; }
+    }
+
+    return null;
+  }
+
+  async function processPdf(file, mode) {
+    if (typeof PDFLib === 'undefined') throw new Error('pdf-lib 未加载，请检查网络后刷新页面');
+    var PDFDocument = PDFLib.PDFDocument;
+    var PDFName = PDFLib.PDFName;
+    var PDFString = PDFLib.PDFString;
+
+    var originalBytes = new Uint8Array(await file.arrayBuffer());
+
+    if (mode === 'encode') {
+      var payload = bytesToPayload(originalBytes);
+      var hash = fnv1a(originalBytes);
+      var hashHex = hash.toString(16).padStart(8, '0');
+      var size = originalBytes.length;
+
+      var pdfDoc = await PDFDocument.load(originalBytes, { ignoreEncryption: true });
+
+      var info = getInfoDictSafe(pdfDoc, true);
+      if (!info) throw new Error('无法访问 PDF Info 字典');
+      info.set(PDFName.of('WTF67Marker'), PDFString.of('WTF67-PDF-v1'));
+      info.set(PDFName.of('WTF67Size'), PDFString.of(String(size)));
+      info.set(PDFName.of('WTF67Hash'), PDFString.of(hashHex));
+
+      var payloadBytes = new TextEncoder().encode(payload);
+      embedPayloadAsOrphan(pdfDoc, payloadBytes);
+
+      await drawVisualMask(pdfDoc, size);
+
+      var outBytes = await pdfDoc.save({ useObjectStreams: false });
+      return new Blob([outBytes], { type: 'application/pdf' });
+
+    } else {
+      var pdfDoc = await PDFDocument.load(originalBytes, { ignoreEncryption: true });
+
+      var info = getInfoDictSafe(pdfDoc, false);
+      if (!info) throw new Error('这不是 WTF-67 编码过的 PDF');
+
+      var marker = pdfStringValue(infoGetField(pdfDoc, info, 'WTF67Marker'));
+      if (!marker) throw new Error('这不是 WTF-67 编码过的 PDF');
+      if (marker !== 'WTF67-PDF-v1') throw new Error('版本不匹配');
+
+      var sizeStr = pdfStringValue(infoGetField(pdfDoc, info, 'WTF67Size'));
+      var hashStr = pdfStringValue(infoGetField(pdfDoc, info, 'WTF67Hash'));
+      if (!sizeStr || !hashStr) throw new Error('这不是 WTF-67 编码过的 PDF');
+
+      var payloadBytes = findOrphanPayload(pdfDoc);
+      if (!payloadBytes) throw new Error('这不是 WTF-67 编码过的 PDF');
+
+      var payload = new TextDecoder().decode(payloadBytes);
+      var expectedSize = parseInt(sizeStr, 10);
+      if (!isFinite(expectedSize) || expectedSize < 0) throw new Error('校验和失败：文件可能已被编辑或传输损坏');
+
+      var bytes = payloadToBytes(payload, expectedSize);
+      if (bytes.length !== expectedSize) throw new Error('校验和失败：文件可能已被编辑或传输损坏');
+
+      var h = fnv1a(bytes);
+      var hex = h.toString(16).padStart(8, '0');
+      if (hex !== hashStr.toLowerCase()) throw new Error('校验和失败：文件可能已被编辑或传输损坏');
+
+      return new Blob([bytes], { type: 'application/pdf' });
+    }
+  }
+
+  /* ================================================================
+     8. 下载（三层方案：Web Share / 内置浏览器警告 / 手动链接兜底）
+     ================================================================ */
+
+  /**
+   * 检测常见内置浏览器 / WebView。
+   * 返回浏览器名称字符串，未命中返回空字符串。
+   */
+  function detectInAppBrowser() {
+    var ua = (navigator.userAgent || '').toLowerCase();
+
+    var rules = [
+      ['micromessenger', '微信'],
+      ['mqqbrowser', 'QQ浏览器'],
+      [' qq/', 'QQ'],
+      ['weibo', '微博'],
+      ['alipayclient', '支付宝'],
+      ['dingtalk', '钉钉'],
+      ['baiduboxapp', '百度'],
+      ['toutiao', '今日头条'],
+      ['ucbrowser', 'UC浏览器'],
+      ['quark', '夸克'],
+      ['via/', 'Via'],
+      ['; wv', 'Android WebView']
+    ];
+
+    for (var i = 0; i < rules.length; i++) {
+      if (ua.indexOf(rules[i][0]) >= 0) return rules[i][1];
+    }
+    return '';
+  }
+
+  /**
+   * 下载区渲染：
+   *   第一层：Web Share API（可保留文件名）
+   *   第二层：内置浏览器警告（命中时不自动下载）
+   *   第三层：手动下载链接 + 目标文件名提示
+   */
+  function showDownload(blob, filename) {
+    // 释放上一个 blob URL，避免内存泄漏
+    if (lastObjectURL) {
+      try { URL.revokeObjectURL(lastObjectURL); } catch (e) {}
+      lastObjectURL = null;
+    }
+
+    // 尝试构造带文件名的 File 对象（Web Share 需要 File）
+    var file = blob;
+    try {
+      file = new File([blob], filename, { type: blob.type || 'application/octet-stream' });
+    } catch (e) {
+      // 旧 WebView 可能不支持 File 构造函数，降级为 blob
+    }
+
+    var url = URL.createObjectURL(file);
+    lastObjectURL = url;
+
+    dlArea.innerHTML = '';
+
+    var inApp = detectInAppBrowser();
+
+    // 第二层：内置浏览器警告条，且命中时不自动下载
+    if (inApp) {
+      var warn = document.createElement('div');
+      warn.className = 'dl-warn';
+      warn.textContent =
+        '检测到 ' + inApp + ' 内置浏览器，它可能忽略文件名并把下载文件改成随机字符。' +
+        '请优先用下方「保存 / 分享文件」按钮，或点右上角「···」→「在浏览器中打开」再下载。';
+      dlArea.appendChild(warn);
+    }
+
+    // 第一层：Web Share API 能力检测
+    var canShareFiles = false;
+    if (navigator.share && navigator.canShare) {
+      try {
+        canShareFiles = navigator.canShare({ files: [file] });
+      } catch (e) {
+        canShareFiles = false;
+      }
+    }
+
+    if (canShareFiles) {
+      var shareBtn = document.createElement('button');
+      shareBtn.type = 'button';
+      shareBtn.className = 'dl-share';
+      shareBtn.textContent = '📤 保存 / 分享文件（推荐·可保留文件名）';
+      shareBtn.addEventListener('click', function () {
+        navigator.share({ files: [file], title: filename }).catch(function (err) {
+          // 用户主动取消不算失败
+          if (err && err.name === 'AbortError') return;
+          setFileStatus('分享失败：' + ((err && err.message) ? err.message : '未知错误') + '，请使用下方手动下载链接', 'error');
+        });
+      });
+      dlArea.appendChild(shareBtn);
+    }
+
+    // 第三层：手动下载链接 + 提示
+    var tip = document.createElement('div');
+    tip.className = 'dl-tip';
+    tip.textContent = '若自动下载后文件名变成随机字符，请长按下方链接选择「保存链接为」，并手动填写文件名：';
+    dlArea.appendChild(tip);
+
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.rel = 'noopener';
+    link.textContent = '⬇ 下载 ' + filename;
+    link.className = 'dl-link';
+    dlArea.appendChild(link);
+
+    var nameLine = document.createElement('div');
+    nameLine.className = 'dl-name';
+    nameLine.textContent = '目标文件名：' + filename;
+    dlArea.appendChild(nameLine);
+
+    // 未检测到内置浏览器时，仍尝试自动下载
+    if (!inApp) {
+      try {
+        var auto = document.createElement('a');
+        auto.href = url;
+        auto.download = filename;
+        auto.rel = 'noopener';
+        auto.style.position = 'fixed';
+        auto.style.left = '-9999px';
+        auto.style.top = '0';
+        auto.style.opacity = '0';
+        auto.style.pointerEvents = 'none';
+        auto.style.width = '1px';
+        auto.style.height = '1px';
+        auto.textContent = filename;
+        document.body.appendChild(auto);
+
+        setTimeout(function () {
+          try { auto.click(); } catch (e) {}
+        }, 50);
+
+        setTimeout(function () {
+          if (auto.parentNode) auto.parentNode.removeChild(auto);
+        }, 3000);
+      } catch (e) {
+        // 自动下载失败无妨，手动链接已显示
+      }
+    }
+  }
+
+})();
+</script>
+</body>
+</html>

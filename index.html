@@ -4,11 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="theme-color" content="#0a0e27" />
-<title>WTF-67 · 可控损坏编码器</title>
-
-<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-
+<title>WTF-67</title>
 <style>
   :root {
     --bg: #0a0e27;
@@ -51,63 +47,22 @@
   .btn.primary { background: rgba(124,255,155,.14); }
   .btn.ghost { border-color: rgba(203,166,247,.55); color: var(--purple); }
   .btn.ghost:hover:not(:disabled) { background: rgba(203,166,247,.10); box-shadow: 0 0 16px rgba(203,166,247,.45); }
-  .status { margin-top: 14px; min-height: 22px; font-size: 13px; color: var(--green); word-break: break-all; }
+  .status { margin-top: 14px; min-height: 22px; font-size: 13px; color: var(--green); word-break: break-all; white-space: pre-line; }
   .status.error { color: var(--red); }
   .status.ok { color: var(--green); }
   .filebox { display: block; padding: 24px 14px; text-align: center; border: 1px dashed rgba(124,255,155,.45); border-radius: 8px; background: rgba(124,255,155,.04); color: var(--green); font-size: 14px; cursor: pointer; transition: all .18s ease; }
   .filebox:hover { border-color: var(--green); box-shadow: 0 0 16px rgba(124,255,155,.30); }
-
-  .filebox input[type="file"] {
-    position: absolute;
-    left: -9999px;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-    overflow: hidden;
-  }
-
+  .filebox input[type="file"] { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
   .fileinfo { margin-top: 12px; font-size: 13px; color: var(--purple); word-break: break-all; min-height: 20px; }
   .dlarea { margin-top: 16px; }
   .dl-tip { font-size: 12.5px; color: rgba(203,166,247,.85); margin-bottom: 8px; line-height: 1.5; }
   .dl-link { display: inline-block; padding: 13px 20px; background: var(--green); border-radius: 8px; color: #0a0e27; font-size: 14px; font-weight: bold; text-decoration: none; word-break: break-all; box-shadow: 0 0 18px rgba(124,255,155,.45); transition: box-shadow .18s ease; }
   .dl-link:hover { box-shadow: 0 0 26px rgba(124,255,155,.75); }
   .dl-name { margin-top: 8px; font-size: 12.5px; color: var(--purple); word-break: break-all; }
-  .hint { margin-top: 18px; padding: 10px 12px; border-left: 2px solid var(--purple); background: rgba(203,166,247,.06); border-radius: 0 6px 6px 0; font-size: 12.5px; color: var(--purple); line-height: 1.6; }
-
-  .dl-warn {
-    margin-bottom: 10px;
-    padding: 10px 12px;
-    border-left: 3px solid var(--red);
-    background: rgba(243, 139, 168, .12);
-    color: var(--red);
-    font-size: 12.5px;
-    line-height: 1.6;
-    border-radius: 0 6px 6px 0;
-    word-break: break-word;
-  }
-
-  .dl-share {
-    display: block;
-    width: 100%;
-    min-height: 48px;
-    margin-bottom: 10px;
-    padding: 13px 16px;
-    background: var(--purple);
-    border: none;
-    border-radius: 8px;
-    color: #0a0e27;
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: bold;
-    letter-spacing: .5px;
-    cursor: pointer;
-    box-shadow: 0 0 18px rgba(203, 166, 247, .45);
-    transition: box-shadow .18s ease, transform .18s ease;
-    word-break: break-word;
-  }
+  .dl-warn { margin-bottom: 10px; padding: 10px 12px; border-left: 3px solid var(--red); background: rgba(243, 139, 168, .12); color: var(--red); font-size: 12.5px; line-height: 1.6; border-radius: 0 6px 6px 0; word-break: break-word; }
+  .dl-share { display: block; width: 100%; min-height: 48px; margin-bottom: 10px; padding: 13px 16px; background: var(--purple); border: none; border-radius: 8px; color: #0a0e27; font-family: inherit; font-size: 14px; font-weight: bold; letter-spacing: .5px; cursor: pointer; box-shadow: 0 0 18px rgba(203, 166, 247, .45); transition: box-shadow .18s ease, transform .18s ease; word-break: break-word; }
   .dl-share:hover { box-shadow: 0 0 26px rgba(203, 166, 247, .75); }
   .dl-share:active { transform: translateY(1px); }
-
   @media (max-width: 520px) {
     h1 { font-size: 27px; letter-spacing: 3px; }
     body { font-size: 14px; padding: 14px 10px 48px; }
@@ -115,11 +70,8 @@
     .tab { min-height: 48px; }
     textarea { min-height: 160px; }
   }
-
-  .status { white-space: pre-line; }
 </style>
 </head>
-
 <body>
 <div class="wrap">
   <header>
@@ -133,7 +85,7 @@
   </nav>
 
   <section id="panel-text" class="panel active">
-    <textarea id="ta" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="在这里输入文本… 然后点 Encode 变乱码，点 Decode 还原。"></textarea>
+    <textarea id="ta" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="在这里输入文本…"></textarea>
     <div class="row">
       <button id="btnEncode" class="btn primary">Encode</button>
       <button id="btnDecode" class="btn">Decode</button>
@@ -141,12 +93,11 @@
       <button id="btnClear" class="btn ghost">清空</button>
     </div>
     <div id="textStatus" class="status"></div>
-    <div class="hint">每个原字符按 UTF-16 码位拆成高低两个字节，映射到 U+2500 ~ U+25FF 的 256 个乱码字符。1 个原字符 → 2 个乱码字符，100% 可逆。</div>
   </section>
 
   <section id="panel-file" class="panel">
     <label class="filebox" for="fileInput">
-      <span>点击选择文件（纯文本 / DOCX / PPTX / XLSX / PDF / HTML / XML）</span>
+      <span>点击选择文件</span>
       <input type="file" id="fileInput" />
     </label>
     <div id="fileInfo" class="fileinfo"></div>
@@ -156,29 +107,47 @@
     </div>
     <div id="fileStatus" class="status"></div>
     <div id="dlArea" class="dlarea"></div>
-    <div class="hint">
-      ⚠ 编码后的 DOCX / PPTX / XLSX 请勿用 Office 打开后另存，否则乱码数据会被改写，无法还原。<br>
-      纯文本文件按字节取反（255 - byte）处理，全程不碰文本解码。<br>
-      PDF 走未引用独立流隐写：原件字节以乱码字符写进一个无引用流对象，阅读器打开时完全忽略它，
-      因此任何 PDF 阅读器都能正常打开；只有本工具能扫出来还原。<br>
-      PPTX 只改幻灯片 / 备注页的 &lt;a:t&gt; 文字，版式母版主题图表一律不动。<br>
-      XLSX 只改 &lt;t&gt; 文字，数字 / 日期 / 公式 / 工作表名一律不动；公式内字符串常量也不会变。<br>
-      HTML / XML 只编码文本节点（含 &lt;script&gt; / &lt;style&gt; 内容），标签属性注释 CDATA 声明一律原样透传；
-      script / style 被编码后页面交互 / 样式会失效，这是预期行为。<br>
-      文件名规则：编码时在原文件名主体加 <code>_wtf67</code> 后缀（扩展名不变），解码时自动去掉该后缀还原原名。<br>
-      .doc / .xls / .ppt 老格式会被拦截并提示另存为对应新格式。<br>
-      <strong>使用流程：</strong>①点上方虚线框选择文件 → ②编码 / 解码按钮变为可点 → ③点击处理 → ④下载区出现下载链接。
-    </div>
   </section>
 </div>
 
 <script>
-(function () {
+(async function () {
   'use strict';
 
-  /* ================================================================
-     1. 核心算法：文本 ←→ 乱码
-     ================================================================ */
+  var JSZIP_SOURCES = [
+    'https://registry.npmmirror.com/jszip/3.10.1/files/dist/jszip.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+    './jszip.min.js'
+  ];
+
+  var PDFLIB_SOURCES = [
+    'https://registry.npmmirror.com/pdf-lib/1.17.1/files/dist/pdf-lib.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js',
+    './pdf-lib.min.js'
+  ];
+
+  function loadScriptOnce(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = function () { resolve(src); };
+      s.onerror = function () { reject(new Error('load failed: ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+
+  async function loadWithFallback(sources) {
+    for (var i = 0; i < sources.length; i++) {
+      try {
+        await loadScriptOnce(sources[i]);
+        return sources[i];
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  await loadWithFallback(JSZIP_SOURCES);
+  await loadWithFallback(PDFLIB_SOURCES);
 
   var TABLE_BASE = 0x2500;
   var TABLE_SIZE = 256;
@@ -214,9 +183,69 @@
     return out;
   }
 
-  /* ================================================================
-     2. Tab 切换
-     ================================================================ */
+  function isPassthrough(code) {
+    if (code === 0x20 || code === 0x09 || code === 0x0A || code === 0x0D) return true;
+    if (code >= 0x21 && code <= 0x2F) return true;
+    if (code >= 0x3A && code <= 0x40) return true;
+    if (code >= 0x5B && code <= 0x60) return true;
+    if (code >= 0x7B && code <= 0x7E) return true;
+    return false;
+  }
+
+  var MD_MAGIC = '\u200B\u200B\u200B';
+
+  async function processMarkdownEncode(file) {
+    var buffer = await file.arrayBuffer();
+    var src = new TextDecoder('utf-8').decode(buffer);
+    var out = MD_MAGIC;
+
+    for (var i = 0; i < src.length; i++) {
+      var code = src.charCodeAt(i);
+      if (isPassthrough(code)) {
+        out += src.charAt(i);
+      } else {
+        out += GLYPHS[code >> 8] + GLYPHS[code & 0xFF];
+      }
+    }
+
+    return new Blob([out], { type: 'text/markdown' });
+  }
+
+  async function processMarkdownDecode(file) {
+    var buffer = await file.arrayBuffer();
+    var src = new TextDecoder('utf-8').decode(buffer);
+
+    if (src.substr(0, 3) === MD_MAGIC) {
+      var body = src.slice(3);
+      var out = '';
+      var high = -1;
+
+      for (var i = 0; i < body.length; i++) {
+        var code = body.charCodeAt(i);
+        if (isPassthrough(code)) {
+          high = -1;
+          out += body.charAt(i);
+        } else if (code >= 0x2500 && code <= 0x25FF) {
+          var idx = code - 0x2500;
+          if (high < 0) {
+            high = idx;
+          } else {
+            out += String.fromCharCode((high << 8) | idx);
+            high = -1;
+          }
+        }
+      }
+
+      return new Blob([out], { type: 'text/markdown' });
+    }
+
+    var outBytes = new Uint8Array(buffer.byteLength);
+    var view = new Uint8Array(buffer);
+    for (var j = 0; j < view.length; j++) {
+      outBytes[j] = 255 - view[j];
+    }
+    return new Blob([outBytes], { type: 'text/markdown' });
+  }
 
   var tabs = document.querySelectorAll('.tab');
   var panels = { text: document.getElementById('panel-text'), file: document.getElementById('panel-file') };
@@ -228,10 +257,6 @@
     });
   });
 
-  /* ================================================================
-     3. 文本模式
-     ================================================================ */
-
   var ta = document.getElementById('ta');
   var textStatus = document.getElementById('textStatus');
   function setTextStatus(msg, kind) { textStatus.textContent = msg || ''; textStatus.className = 'status' + (kind ? ' ' + kind : ''); }
@@ -240,30 +265,26 @@
     var src = ta.value;
     if (!src) { setTextStatus('请先输入文本', 'error'); return; }
     ta.value = encodeText(src);
-    setTextStatus('编码完成：' + src.length + ' 字符 → ' + ta.value.length + ' 字符', 'ok');
+    setTextStatus('编码完成', 'ok');
   });
   document.getElementById('btnDecode').addEventListener('click', function () {
     var src = ta.value;
-    if (!src) { setTextStatus('请先输入乱码文本', 'error'); return; }
+    if (!src) { setTextStatus('请先输入内容', 'error'); return; }
     ta.value = decodeText(src);
-    setTextStatus('解码完成：' + src.length + ' 字符 → ' + ta.value.length + ' 字符', 'ok');
+    setTextStatus('解码完成', 'ok');
   });
   document.getElementById('btnCopy').addEventListener('click', function () {
     if (!ta.value) { setTextStatus('没有可复制的内容', 'error'); return; }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(ta.value).then(function () { setTextStatus('已复制到剪贴板', 'ok'); }).catch(function () { legacyCopy(); });
+      navigator.clipboard.writeText(ta.value).then(function () { setTextStatus('已复制', 'ok'); }).catch(function () { legacyCopy(); });
     } else legacyCopy();
   });
   function legacyCopy() {
     ta.select();
-    try { document.execCommand('copy'); setTextStatus('已复制（兼容模式）', 'ok'); }
-    catch (e) { setTextStatus('复制失败，请手动长按选择文本', 'error'); }
+    try { document.execCommand('copy'); setTextStatus('已复制', 'ok'); }
+    catch (e) { setTextStatus('复制失败，请手动长按选择', 'error'); }
   }
   document.getElementById('btnClear').addEventListener('click', function () { ta.value = ''; setTextStatus(''); ta.focus(); });
-
-  /* ================================================================
-     4. 文件模式（公共）
-     ================================================================ */
 
   var fileInput = document.getElementById('fileInput');
   var fileInfo = document.getElementById('fileInfo');
@@ -272,7 +293,7 @@
   var btnFileEncode = document.getElementById('btnFileEncode');
   var btnFileDecode = document.getElementById('btnFileDecode');
 
-  var TEXT_EXTS = { txt:1, md:1, markdown:1, log:1, json:1, csv:1, js:1, ts:1, py:1, html:1, css:1, xml:1, yml:1, yaml:1, ini:1, conf:1, sh:1, bat:1, c:1, cpp:1, java:1, go:1, rs:1, php:1, rb:1, sql:1 };
+  var TEXT_EXTS = { txt:1, log:1, json:1, csv:1, js:1, ts:1, py:1, html:1, css:1, xml:1, yml:1, yaml:1, ini:1, conf:1, sh:1, bat:1, c:1, cpp:1, java:1, go:1, rs:1, php:1, rb:1, sql:1 };
   var DOCX_XML_RE = [/^word\/document\.xml$/i, /^word\/header\d*\.xml$/i, /^word\/footer\d*\.xml$/i, /^word\/footnotes\.xml$/i, /^word\/endnotes\.xml$/i];
   var WT_RE_SRC = '(<w:t(?:\\s[^>]*)?>)([\\s\\S]*?)(<\\/w:t>)';
 
@@ -285,8 +306,6 @@
   var PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
   var XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-  /* 修复：原正则大小写混合导致 name.toLowerCase() 后永远匹配不到；
-     这里改用 i 标志，代码里也直接拿 name 原文测试，双重保险 */
   var PPTX_XML_RE = [/^ppt\/slides\/slide\d*\.xml$/i, /^ppt\/notesSlides\/notesSlide\d*\.xml$/i];
   var PPTX_AT_RE_SRC = '(<a:t(?:\\s[^>]*)?>)([\\s\\S]*?)(<\\/a:t>)';
   var XLSX_XML_RE = [/^xl\/sharedStrings\.xml$/i, /^xl\/worksheets\/sheet\d*\.xml$/i];
@@ -300,9 +319,6 @@
   function setBusy(busy) { var has = !!currentFile; btnFileEncode.disabled = busy || !has; btnFileDecode.disabled = busy || !has; }
   function clearFileSelection() { currentFile = null; currentKind = null; fileInfo.textContent = ''; setBusy(false); }
 
-  /* ---------- 新增：纯文本文件的正确 MIME ---------- */
-  /* 修复：原来 processTextFile 统一返回 application/octet-stream，
-     在 Via / 某些 WebView 里 download 属性被忽略后，文件会没后缀。 */
   function getTextMime(ext) {
     switch (ext) {
       case 'txt': case 'log': case 'ini': case 'conf': case 'bat': return 'text/plain';
@@ -329,8 +345,6 @@
     }
   }
 
-  /* ---------- 文件名后缀规则 ---------- */
-
   function makeEncodedName(originalName) {
     var dot = originalName.lastIndexOf('.');
     if (dot <= 0) return originalName + '_wtf67';
@@ -348,8 +362,6 @@
     return currentName;
   }
 
-  /* ---------- 文件选择 ---------- */
-
   fileInput.addEventListener('change', function () {
     if (suppressChange) { suppressChange = false; return; }
     dlArea.innerHTML = '';
@@ -360,16 +372,8 @@
     if (LEGACY_FORMATS[ext]) {
       var lf = LEGACY_FORMATS[ext];
       clearFileSelection();
-      suppressChange = true;
-      setTimeout(function () { suppressChange = false; }, 100);
-      fileInput.value = '';
       setFileStatus(
-        '⚠ 检测到 .' + ext + '（' + lf.name + ' 老格式）\n\n' +
-        '该格式内部结构依赖绝对偏移量，无法在保留可打开性的前提下替换文字。\n\n' +
-        '请在 ' + lf.app + ' 或 WPS 中「另存为」.' + lf.target + ' 后再上传，' +
-        '无需任何第三方工具。\n\n' +
-        '· ' + lf.app + '：文件 → 另存为 → 选 .' + lf.target + '\n' +
-        '· WPS：文件 → 另存为 → 选 .' + lf.target,
+        '⚠ .' + ext + ' 是 ' + lf.name + ' 老格式，请在 ' + lf.app + ' 或 WPS 中另存为 .' + lf.target + ' 后再上传',
         'error'
       );
       return;
@@ -377,38 +381,39 @@
 
     if (ext === 'docx') {
       currentFile = f; currentKind = 'docx';
-      fileInfo.textContent = '已选择：' + f.name + ' · ' + fmtSize(f.size) + ' · DOCX（只改写 <w:t> 文字）';
+      fileInfo.textContent = '已选择：' + f.name + ' · DOCX';
       setFileStatus(''); setBusy(false);
     } else if (ext === 'pdf') {
       currentFile = f; currentKind = 'pdf';
-      fileInfo.textContent = '已选择：' + f.name + '（PDF · 未引用流隐写）';
+      fileInfo.textContent = '已选择：' + f.name + ' · PDF';
       setFileStatus(''); setBusy(false);
     } else if (ext === 'pptx') {
       currentFile = f; currentKind = 'pptx';
-      fileInfo.textContent = '已选择：' + f.name + '（PPTX · 只改幻灯片文字）';
+      fileInfo.textContent = '已选择：' + f.name + ' · PPTX';
       setFileStatus(''); setBusy(false);
     } else if (ext === 'xlsx') {
       currentFile = f; currentKind = 'xlsx';
-      fileInfo.textContent = '已选择：' + f.name + '（XLSX · 只改文字，数字公式不动）（注意：工作表名不会变乱码，公式内文字也不会）';
+      fileInfo.textContent = '已选择：' + f.name + ' · XLSX · 只改单元格文字';
+      setFileStatus(''); setBusy(false);
+    } else if (ext === 'md' || ext === 'markdown') {
+      currentFile = f; currentKind = 'markdown';
+      fileInfo.textContent = '已选择：' + f.name + ' · Markdown';
       setFileStatus(''); setBusy(false);
     } else if (ext === 'html' || ext === 'htm') {
       currentFile = f; currentKind = 'html';
-      fileInfo.textContent = '已选择：' + f.name + '（HTML · 只编码文本节点）';
+      fileInfo.textContent = '已选择：' + f.name + ' · HTML';
       setFileStatus(''); setBusy(false);
     } else if (ext === 'xml') {
       currentFile = f; currentKind = 'xml';
-      fileInfo.textContent = '已选择：' + f.name + '（XML · 只编码文本节点）';
+      fileInfo.textContent = '已选择：' + f.name + ' · XML';
       setFileStatus(''); setBusy(false);
     } else if (TEXT_EXTS[ext]) {
       currentFile = f; currentKind = 'text';
-      fileInfo.textContent = '已选择：' + f.name + ' · ' + fmtSize(f.size) + ' · 纯文本（逐字节取反）';
+      fileInfo.textContent = '已选择：' + f.name;
       setFileStatus(''); setBusy(false);
     } else {
       clearFileSelection();
-      suppressChange = true;
-      setTimeout(function () { suppressChange = false; }, 100);
-      fileInput.value = '';
-      setFileStatus('暂不支持 ' + (ext ? '.' + ext : '无扩展名') + ' 格式（当前支持：纯文本 / DOCX / PPTX / XLSX / PDF / HTML / XML）', 'error');
+      setFileStatus('暂不支持 .' + (ext || '无扩展名') + ' 格式', 'error');
     }
   });
 
@@ -436,8 +441,8 @@
       else if (kind === 'xlsx') blob = await processXlsx(file, mode);
       else if (kind === 'html') blob = (mode === 'encode') ? await processHtmlEncode(file) : await processHtmlDecode(file);
       else if (kind === 'xml')  blob = (mode === 'encode') ? await processXmlEncode(file)  : await processXmlDecode(file);
+      else if (kind === 'markdown') blob = (mode === 'encode') ? await processMarkdownEncode(file) : await processMarkdownDecode(file);
       else {
-        /* 修复：text 类型按扩展名设置正确 MIME，避免 Via 等环境下载后丢失扩展名 */
         blob = await processTextFile(file);
         if (kind === 'text') {
           var textExt = getExt(file.name);
@@ -451,24 +456,24 @@
 
       var extra = '';
       if (kind === 'pdf' && mode === 'encode') {
-        extra = ' · PDF 体积约为原文件 3 倍（自定编码，未压缩），属正常';
+        extra = ' · PDF 体积约为原文件 3 倍，属正常';
       }
 
       setFileStatus(
-        '✓ ' + (mode === 'encode' ? '编码' : '解码') + '完成：' +
-        file.name + ' → ' + outName + ' (' + fmtSize(blob.size) + ')' + extra,
+        '✓ ' + (mode === 'encode' ? '编码' : '解码') + '完成：' + outName + ' (' + fmtSize(blob.size) + ')' + extra,
         'ok'
       );
+
+      suppressChange = true;
+      fileInput.value = '';
+      setTimeout(function () { suppressChange = false; }, 100);
+
     } catch (err) {
       setFileStatus('✗ ' + ((err && err.message) ? err.message : String(err)), 'error');
     } finally {
       setBusy(false);
     }
   }
-
-  /* ================================================================
-     5. A 类：纯文本
-     ================================================================ */
 
   async function processTextFile(file) {
     var buffer = await file.arrayBuffer();
@@ -478,12 +483,8 @@
     return new Blob([out], { type: 'application/octet-stream' });
   }
 
-  /* ================================================================
-     6. B 类：DOCX
-     ================================================================ */
-
   async function processDocx(file, mode) {
-    if (typeof JSZip === 'undefined') throw new Error('JSZip 未加载，请检查网络后刷新页面');
+    if (typeof JSZip === 'undefined') throw new Error('JSZip 未加载');
     var buffer = await file.arrayBuffer();
     var zip = await JSZip.loadAsync(buffer);
     if (mode === 'decode' && !zip.files['wtf67.marker']) throw new Error('这不是 WTF-67 编码过的 DOCX');
@@ -502,7 +503,7 @@
       });
       zip.file(name, newXml);
     }
-    if (mode === 'encode') zip.file('wtf67.marker', 'WTF-67 encoded. Do not re-save with Word.');
+    if (mode === 'encode') zip.file('wtf67.marker', 'WTF-67 encoded.');
     else zip.remove('wtf67.marker');
     return await zip.generateAsync({
       type: 'blob',
@@ -511,12 +512,8 @@
     });
   }
 
-  /* ================================================================
-     6b. PPTX（只改 <a:t>，版式母版主题图表一律不动）
-     ================================================================ */
-
   async function processPptx(file, mode) {
-    if (typeof JSZip === 'undefined') throw new Error('JSZip 未加载，请检查网络后刷新页面');
+    if (typeof JSZip === 'undefined') throw new Error('JSZip 未加载');
     var buffer = await file.arrayBuffer();
     var zip = await JSZip.loadAsync(buffer);
 
@@ -525,7 +522,6 @@
     }
 
     var names = Object.keys(zip.files);
-    /* 修复：不再 toLowerCase，直接拿 name 原文，正则带 i 标志 */
     var targets = names.filter(function (name) {
       for (var i = 0; i < PPTX_XML_RE.length; i++) if (PPTX_XML_RE[i].test(name)) return true;
       return false;
@@ -542,7 +538,7 @@
       zip.file(name, newXml);
     }
 
-    if (mode === 'encode') zip.file('wtf67.marker', 'WTF-67 encoded. Do not re-save with PowerPoint.');
+    if (mode === 'encode') zip.file('wtf67.marker', 'WTF-67 encoded.');
     else zip.remove('wtf67.marker');
 
     return await zip.generateAsync({
@@ -552,12 +548,8 @@
     });
   }
 
-  /* ================================================================
-     6c. XLSX（只改 <t>，绝不碰 <v> / <f>，不改 workbook.xml）
-     ================================================================ */
-
   async function processXlsx(file, mode) {
-    if (typeof JSZip === 'undefined') throw new Error('JSZip 未加载，请检查网络后刷新页面');
+    if (typeof JSZip === 'undefined') throw new Error('JSZip 未加载');
     var buffer = await file.arrayBuffer();
     var zip = await JSZip.loadAsync(buffer);
 
@@ -566,8 +558,6 @@
     }
 
     var names = Object.keys(zip.files);
-    /* 修复：原来 name.toLowerCase() 后正则里 sharedStrings 是大写混合，永远匹配不到 → 加密失效。
-       现在直接拿 name 原文配合 i 标志正则 */
     var targets = names.filter(function (name) {
       for (var i = 0; i < XLSX_XML_RE.length; i++) if (XLSX_XML_RE[i].test(name)) return true;
       return false;
@@ -584,7 +574,7 @@
       zip.file(name, newXml);
     }
 
-    if (mode === 'encode') zip.file('wtf67.marker', 'WTF-67 encoded. Do not re-save with Excel.');
+    if (mode === 'encode') zip.file('wtf67.marker', 'WTF-67 encoded.');
     else zip.remove('wtf67.marker');
 
     return await zip.generateAsync({
@@ -593,10 +583,6 @@
       compression: 'DEFLATE'
     });
   }
-
-  /* ================================================================
-     7. C 类：PDF —— 未引用独立流
-     ================================================================ */
 
   function fnv1a(bytes) {
     var h = 0x811c9dc5;
@@ -771,7 +757,7 @@
   }
 
   async function processPdf(file, mode) {
-    if (typeof PDFLib === 'undefined') throw new Error('pdf-lib 未加载，请检查网络后刷新页面');
+    if (typeof PDFLib === 'undefined') throw new Error('pdf-lib 未加载');
     var PDFDocument = PDFLib.PDFDocument;
     var PDFName = PDFLib.PDFName;
     var PDFString = PDFLib.PDFString;
@@ -831,10 +817,6 @@
       return new Blob([bytes], { type: 'application/pdf' });
     }
   }
-
-  /* ================================================================
-     7b. HTML / XML 共用 tokenizer
-     ================================================================ */
 
   function tokenizeAndTransform(src, mode) {
     var out = '';
@@ -918,10 +900,6 @@
     return out;
   }
 
-  /* ================================================================
-     7c. HTML 编解码
-     ================================================================ */
-
   var HTML_MAGIC = '<!--WTF67-HTML-v1-->';
 
   async function processHtmlEncode(file) {
@@ -942,10 +920,6 @@
     var restored = tokenizeAndTransform(body, 'decode');
     return new Blob([restored], { type: 'text/html' });
   }
-
-  /* ================================================================
-     7d. XML 编解码（魔数必须插在 <?xml?> 之后）
-     ================================================================ */
 
   var XML_MAGIC = '<!--WTF67-XML-v1-->';
 
@@ -994,10 +968,6 @@
     return new Blob([restored], { type: 'application/xml' });
   }
 
-  /* ================================================================
-     8. 下载（三层方案：Web Share / 内置浏览器警告 / 手动链接兜底）
-     ================================================================ */
-
   function detectInAppBrowser() {
     var ua = (navigator.userAgent || '').toLowerCase();
 
@@ -1031,8 +1001,7 @@
     var file = blob;
     try {
       file = new File([blob], filename, { type: blob.type || 'application/octet-stream' });
-    } catch (e) {
-    }
+    } catch (e) {}
 
     var url = URL.createObjectURL(file);
     lastObjectURL = url;
@@ -1067,7 +1036,7 @@
       shareBtn.addEventListener('click', function () {
         navigator.share({ files: [file], title: filename }).catch(function (err) {
           if (err && err.name === 'AbortError') return;
-          setFileStatus('分享失败：' + ((err && err.message) ? err.message : '未知错误') + '，请使用下方手动下载链接', 'error');
+          setFileStatus('分享失败，请使用下方手动下载链接', 'error');
         });
       });
       dlArea.appendChild(shareBtn);
@@ -1114,8 +1083,7 @@
         setTimeout(function () {
           if (auto.parentNode) auto.parentNode.removeChild(auto);
         }, 3000);
-      } catch (e) {
-      }
+      } catch (e) {}
     }
   }
 

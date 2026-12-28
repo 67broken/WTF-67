@@ -59,6 +59,7 @@
   .dl-link { display: inline-block; padding: 13px 20px; background: var(--green); border-radius: 8px; color: #0a0e27; font-size: 14px; font-weight: bold; text-decoration: none; word-break: break-all; box-shadow: 0 0 18px rgba(124,255,155,.45); transition: box-shadow .18s ease; }
   .dl-link:hover { box-shadow: 0 0 26px rgba(124,255,155,.75); }
   .dl-name { margin-top: 8px; font-size: 12.5px; color: var(--purple); word-break: break-all; }
+  .hint { margin-top: 18px; padding: 10px 12px; border-left: 2px solid var(--purple); background: rgba(203,166,247,.06); border-radius: 0 6px 6px 0; font-size: 12.5px; color: var(--purple); line-height: 1.6; }
   .dl-warn { margin-bottom: 10px; padding: 10px 12px; border-left: 3px solid var(--red); background: rgba(243, 139, 168, .12); color: var(--red); font-size: 12.5px; line-height: 1.6; border-radius: 0 6px 6px 0; word-break: break-word; }
   .dl-share { display: block; width: 100%; min-height: 48px; margin-bottom: 10px; padding: 13px 16px; background: var(--purple); border: none; border-radius: 8px; color: #0a0e27; font-family: inherit; font-size: 14px; font-weight: bold; letter-spacing: .5px; cursor: pointer; box-shadow: 0 0 18px rgba(203, 166, 247, .45); transition: box-shadow .18s ease, transform .18s ease; word-break: break-word; }
   .dl-share:hover { box-shadow: 0 0 26px rgba(203, 166, 247, .75); }
@@ -93,6 +94,7 @@
       <button id="btnClear" class="btn ghost">清空</button>
     </div>
     <div id="textStatus" class="status"></div>
+    <div class="hint">加密结果在输入框。</div>
   </section>
 
   <section id="panel-file" class="panel">
@@ -107,6 +109,11 @@
     </div>
     <div id="fileStatus" class="status"></div>
     <div id="dlArea" class="dlarea"></div>
+    <div class="hint">
+      支持：txt / md / docx / pptx / xlsx / pdf / html / xml<br>
+      ⚠ 编码后的文件可查看，但切勿在任何软件另存/保存，否则无法还原。请用文件传输。<br>
+      .doc / .xls / .ppt 老格式请先另存为 .docx / .xlsx / .pptx 后再上传。
+    </div>
   </section>
 </div>
 
